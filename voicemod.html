@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceMod Ультра</title>
+    <style>
+        body { background: #111; color: #fff; font-family: sans-serif; text-align: center; padding: 20px; }
+        button { background: #ff0; color: #000; border: none; padding: 15px 30px; font-size: 18px; font-weight: bold; border-radius: 10px; cursor: pointer; margin: 20px auto; display: block; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 300px; margin: 0 auto; }
+        .v { background: #222; padding: 15px; border-radius: 8px; border: 1px solid #333; cursor: pointer; }
+        .active { background: #ff0; color: #000; }
+    </style>
+</head>
+<body>
+    <h2>Custom VoiceMod AI v3.0</h2>
+    <button id="micBtn">ЗАПУСТИТЬ МИКРОФОН</button>
+    <p id="status">Статус: Выключен</p>
+    <div class="grid">
+        <div class="v active" onclick="setV(1, event)">Обычный</div>
+        <div class="v" onclick="setV(1.8, event)">Писклявый</div>
+        <div class="v" onclick="setV(0.6, event)">Патрик</div>
+        <div class="v" onclick="setV(1.3, event)">Губка Боб</div>
+    </div>
+    <script>
+        let ctx, source, processor, pitch = 1;
+        const micBtn = document.getElementById('micBtn');
+        
+        micBtn.onclick = async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+                ctx = new (window.AudioContext || window.webkitAudioContext)();
+                source = ctx.createMediaStreamSource(stream);
+                processor = ctx.createScriptProcessor(4096, 1, 1);
+                
+                processor.onaudioprocess = (e) => {
+                    let inBuf = e.inputBuffer.getChannelData(0);
+                    let outBuf = e.outputBuffer.getChannelData(0);
+                    for (let i = 0; i < inBuf.length; i++) {
+                        let num = Math.floor(i * pitch);
+                        outBuf[i] = num < inBuf.length ? inBuf[num] : 0;
+                    }
+                };
+                
+                source.connect(processor);
+                processor.connect(ctx.destination);
+                micBtn.style.background = '#f00'; micBtn.style.color = '#fff';
+                document.getElementById('status').innerText = 'Статус: РАБОТАЕТ';
+            } catch (err) { alert('Ошибка микрофона: ' + err); }
+        };
+        function setV(p, e) { pitch = p; document.querySelectorAll('.v').forEach(el => el.classList.remove('active')); e.target.classList.add('active'); }
+    </script>
+</body>
+</html>
